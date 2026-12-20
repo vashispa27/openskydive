@@ -33,4 +33,19 @@ The app displays Accessibility permission status. Choose **Allow accessibility**
 
 Run the pure validation checks with `./scripts/test.sh`. These checks use a synthetic screen image and do not send desktop input. The script also works with the Swift command-line tools without XCTest or Swift Testing macros.
 
-The desktop assistant is under development. Goal entry, screen observation and the desktop action layer are available.
+## Vision model client
+
+`VisionModelClient` sends a JPEG screenshot, the requested goal and recent step descriptions to an OpenAI-compatible chat-completions endpoint. The response is decoded into a `VisionDecision` containing one desktop action, a completion message or a request for more information. The decision's action must still pass `DesktopActionValidator` before execution.
+
+Example API configurations:
+
+| Provider | API base URL | Model |
+| --- | --- | --- |
+| Ollama | `http://localhost:11434/v1` | `qwen3-vl:4b` |
+| OpenAI-compatible server | `https://api.example.com/v1` | A vision-capable model available on the server |
+
+A full `/chat/completions` endpoint works as well. The client accepts an optional API key in memory, uses HTTPS for remote servers, and rejects redirects. Remote requests transmit the goal, screenshot and recent step descriptions to the chosen provider. The client never prints response bodies or credentials. A local Ollama connection can keep that data on your Mac.
+
+The validation script also tests model requests and response decoding with a synthetic image and mock HTTP transport. No live API key or connection is needed.
+
+The desktop assistant is under development. Goal entry, screen observation, the desktop action layer and the vision model client are available. The goal loop and model settings interface are next.
