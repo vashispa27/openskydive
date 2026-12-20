@@ -25,4 +25,12 @@ Choose **Capture screen** to preview the main display. ScreenCaptureKit excludes
 
 `ScreenObserver` isolates capture from the SwiftUI interface. Each `ScreenSnapshot` includes the original desktop bounds, allowing later action execution to translate screenshot coordinates into macOS desktop coordinates even when the image has been resized.
 
-The desktop assistant is under development. Goal entry and screen observation are available.
+## Desktop control
+
+`DesktopAction` describes a click, text entry, scroll, drag, keyboard shortcut, application launch or web navigation. `DesktopActionValidator` checks image coordinates and action parameters before translating them to desktop coordinates. `DesktopController` uses CoreGraphics events for mouse and keyboard input and AppKit for navigation. Dragging and text entry support task cancellation.
+
+The app displays Accessibility permission status. Choose **Allow accessibility** to grant access in System Settings → Privacy & Security → Accessibility. The upcoming goal execution loop will connect the action primitives to model decisions.
+
+Run the pure validation checks with `./scripts/test.sh`. These checks use a synthetic screen image and do not send desktop input. The script also works with the Swift command-line tools without XCTest or Swift Testing macros.
+
+The desktop assistant is under development. Goal entry, screen observation and the desktop action layer are available.

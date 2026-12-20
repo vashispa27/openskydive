@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+mkdir -p .build/checks
+swiftc -swift-version 6 -parse-as-library \
+  Sources/OpenSkyDive/ScreenObserver.swift \
+  Sources/OpenSkyDive/DesktopAction.swift \
+  Tests/OpenSkyDiveTests/DesktopActionTests.swift \
+  -o .build/checks/desktop-action-tests
+.build/checks/desktop-action-tests

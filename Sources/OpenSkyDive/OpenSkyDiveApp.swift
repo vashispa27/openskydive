@@ -15,18 +15,26 @@ struct OpenSkyDiveApp: App {
 final class GoalDraft: ObservableObject {
     @Published var text = ""
     @Published private(set) var screenAuthorized = false
+    @Published private(set) var accessibilityAuthorized = false
     @Published private(set) var snapshot: ScreenSnapshot?
     @Published private(set) var captureError: String?
     @Published private(set) var isCapturing = false
     private let observer = ScreenObserver()
+    private let desktop = DesktopController()
 
     func refreshPermission() {
         screenAuthorized = observer.isAuthorized
+        accessibilityAuthorized = desktop.isAuthorized
         if !screenAuthorized { snapshot = nil }
     }
 
     func requestPermission() {
         _ = observer.requestPermission()
+        refreshPermission()
+    }
+
+    func requestAccessibilityPermission() {
+        _ = desktop.requestPermission()
         refreshPermission()
     }
 
@@ -67,12 +75,31 @@ struct GoalView: View {
                     .accessibilityLabel("Desktop task")
                 Divider()
                 screenSection
+                Divider()
+                desktopSection
             }
             .padding(24)
         }
         .onAppear { draft.refreshPermission() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { draft.refreshPermission() }
+        }
+    }
+
+    private var desktopSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Desktop control").font(.headline)
+            Label(
+                draft.accessibilityAuthorized ? "Accessibility allowed" : "Accessibility required",
+                systemImage: draft.accessibilityAuthorized ? "checkmark.circle" : "lock"
+            )
+            .foregroundStyle(.secondary)
+            if !draft.accessibilityAuthorized {
+                HStack {
+                    Button("Allow accessibility") { draft.requestAccessibilityPermission() }
+                    Button("Refresh permission") { draft.refreshPermission() }
+                }
+            }
         }
     }
 
