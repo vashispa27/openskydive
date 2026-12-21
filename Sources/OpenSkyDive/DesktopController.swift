@@ -22,6 +22,12 @@ struct DesktopController {
                 throw DesktopActionError.applicationNotFound(name)
             }
             _ = try await NSWorkspace.shared.openApplication(at: url, configuration: .init())
+        case .openFolder(let url):
+            let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+            guard values.isDirectory == true, values.isPackage != true else { throw DesktopActionError.invalidFolder }
+            guard NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: url.path) else {
+                throw DesktopActionError.openFailed
+            }
         case .openURL(let url):
             guard NSWorkspace.shared.open(url) else { throw DesktopActionError.openFailed }
         default:
@@ -42,7 +48,7 @@ struct DesktopController {
             try await drag(from: from, to: to)
         case .pressKey(let key, let modifiers):
             try pressKey(key, modifiers: modifiers)
-        case .openApp, .openURL:
+        case .openApp, .openFolder, .openURL:
             break
         }
     }

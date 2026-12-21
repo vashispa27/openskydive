@@ -36,6 +36,11 @@ struct DesktopActionTests {
         precondition(app == .openApp("Calculator"), "Application name normalization")
         let url = try DesktopActionValidator.prepare(.openURL("https://example.com"), in: screen)
         precondition(url == .openURL(URL(string: "https://example.com")!), "HTTPS URL validation")
+        let folder = try DesktopActionValidator.prepare(.openFolder("~/Documents"), in: screen)
+        let expectedFolder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents", isDirectory: true).standardizedFileURL
+        precondition(folder == .openFolder(expectedFolder))
+        try expectRejected(.openFolder("relative/path"), in: screen)
+        try expectRejected(.openFolder("file:///tmp"), in: screen)
         print("Desktop action validation checks passed.")
     }
 

@@ -5,7 +5,7 @@ extension DesktopAction {
     var needsConfirmation: Bool {
         switch self {
         case .scroll, .openApp: false
-        case .click, .typeText, .drag, .pressKey, .openURL: true
+        case .click, .typeText, .drag, .pressKey, .openFolder, .openURL: true
         }
     }
 
@@ -13,6 +13,7 @@ extension DesktopAction {
         switch self {
         case .typeText(let text): "Type this text:\n\(text)"
         case .openApp(let name): "Open application \(name)"
+        case .openFolder(let path): "Open folder \(path)"
         case .openURL(let url): "Open website \(url)"
         default: summary
         }
@@ -27,6 +28,7 @@ extension DesktopAction {
         case .drag(let from, let to): "Drag from (\(Int(from.x)), \(Int(from.y))) to (\(Int(to.x)), \(Int(to.y)))"
         case .pressKey(let key, let modifiers): "Press \((modifiers.map(\.rawValue) + [key.rawValue]).joined(separator: "+"))"
         case .openApp: "Open application"
+        case .openFolder: "Open folder"
         case .openURL: "Open website"
         }
     }

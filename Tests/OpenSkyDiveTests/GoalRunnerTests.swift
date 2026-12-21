@@ -12,6 +12,25 @@ final class MockVision: VisionModel {
     }
 }
 
+private actor ScriptedTransport {
+    private var responses: [String] = [
+        #"{"type":"openFolder","path":"~/Documents","reason":"Show the documents folder","requiresConfirmation":true}"#,
+        #"{"type":"typeText","text":"private sample","reason":"Enter sample text","requiresConfirmation":false}"#,
+        #"{"type":"finished","message":"Done"}"#
+    ]
+    private(set) var histories: [[String]] = []
+
+    func send(_ request: URLRequest) throws -> (Data, URLResponse) {
+        let body = try JSONSerialization.jsonObject(with: request.httpBody!) as! [String: Any]
+        let messages = body["messages"] as! [[String: Any]]
+        let parts = messages[1]["content"] as! [[String: Any]]
+        let context = try JSONSerialization.jsonObject(with: Data((parts[0]["text"] as! String).utf8)) as! [String: Any]
+        histories.append(context["recentSteps"] as! [String])
+        let data = try JSONSerialization.data(withJSONObject: ["choices": [["message": ["content": responses.removeFirst()]]]])
+        return (data, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+}
+
 @main
 struct GoalRunnerTests {
     @MainActor static func main() async throws {
@@ -64,6 +83,33 @@ struct GoalRunnerTests {
             _ = try await cancellable.value
             preconditionFailure("Run ignored cancellation")
         } catch is CancellationError { }
-        print("Goal runner checks passed.")
+        let cancelledDuringConfirmation = GoalRunner(model: MockVision([suggestion]), capture: { snapshot },
+            execute: { _, _ in preconditionFailure("Executed after cancellation") }, confirm: { _, _ in
+                withUnsafeCurrentTask { $0?.cancel() }
+                return true
+            })
+        let confirmationTask = Task { @MainActor in
+            try await cancelledDuringConfirmation.run(goal: "Click", dryRun: false) { _ in }
+        }
+        do {
+            _ = try await confirmationTask.value
+            preconditionFailure("Confirmation ignored cancellation")
+        } catch is CancellationError { }
+
+        let transport = ScriptedTransport()
+        let config = try VisionModelConfiguration(baseURL: "http://localhost:11434/v1", model: "mock")
+        let client = try VisionModelClient(configuration: config) { request in try await transport.send(request) }
+        var confirmations = 0
+        var observations = 0
+        var actions: [DesktopAction] = []
+        let integrated = GoalRunner(model: client, capture: { observations += 1; return snapshot },
+            execute: { action, _ in actions.append(action) }, settlingDelay: .zero,
+            confirm: { _, _ in confirmations += 1; return true })
+        let outcome = try await integrated.run(goal: "Open Documents and enter a sample", dryRun: false) { _ in }
+        let histories = await transport.histories
+        precondition(outcome == .finished("Done") && observations == 3 && confirmations == 2)
+        precondition(actions == [.openFolder("~/Documents"), .typeText("private sample")])
+        precondition(histories == [[], ["Open folder"], ["Open folder", "Type text"]])
+        print("Goal runner and end-to-end mocked model checks passed.")
     }
 }

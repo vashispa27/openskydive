@@ -21,6 +21,8 @@ For development without voice dictation, `swift build` and `swift run OpenSkyDiv
 - Day 2 — Vision model connections, action loop, dry run, cancellation and confirmation.
 - Day 3 — Voice input, permissions and settings, integration tests, and macOS app packaging.
 
+Read [the architecture and learning walkthrough](LEARNING.md) for the source modules, exercises and current limitations.
+
 ## Screen observation
 
 Run the app and choose **Allow screen recording**. macOS manages this permission in System Settings → Privacy & Security → Screen & System Audio Recording. Use **Open Settings** next to the permission to go directly to its privacy pane. Return to the app and refresh the permission, or relaunch if macOS asks you to.
@@ -31,7 +33,7 @@ Choose **Capture screen** to preview the main display. ScreenCaptureKit excludes
 
 ## Desktop control
 
-`DesktopAction` describes a click, text entry, scroll, drag, keyboard shortcut, application launch or web navigation. `DesktopActionValidator` checks image coordinates and action parameters before translating them to desktop coordinates. `DesktopController` uses CoreGraphics events for mouse and keyboard input and AppKit for navigation. Dragging and text entry support task cancellation.
+`DesktopAction` describes a click, text entry, scroll, drag, keyboard shortcut, application launch, Finder folder navigation or web navigation. `DesktopActionValidator` checks image coordinates and action parameters before translating them to desktop coordinates. `DesktopController` uses CoreGraphics events for mouse and keyboard input and AppKit for navigation. Dragging and text entry support task cancellation.
 
 The app displays Accessibility permission status. Choose **Allow accessibility** to grant access in System Settings → Privacy & Security → Accessibility. The goal execution loop connects the action primitives to model decisions.
 
@@ -64,6 +66,6 @@ Enter your goal, configure the model connection and grant screen capture permiss
 
 `GoalRunner` coordinates capture, decision, validation and execution for up to 20 steps. It stops when the model reports completion or a blocker, when confirmation is declined, on cancellation, or when it reaches the step limit. OpenSkyDive hides its window during live execution so actions target the observed desktop. Use Escape, the OpenSkyDive menu bar icon → Stop goal, or Command-Shift-Period when the app is active to cancel. Choose Open OpenSkyDive from the menu bar to return to the goal window. The app pauses while the pointer is moving and observes again when the pointer or foreground app has changed since capture.
 
-Every click, drag, keyboard action, text entry and website navigation requires explicit confirmation, even when the model marks it as harmless. Other model-flagged actions also require confirmation. Approval applies to one action. The confirmation displays the proposed input, while in-memory step history omits typed content and URLs. The system-wide Escape monitor depends on macOS allowing keyboard event access; the Stop button is another cancellation path.
+Every click, drag, keyboard action, text entry, folder navigation and website navigation requires explicit confirmation, even when the model marks it as harmless. Other model-flagged actions also require confirmation. Approval applies to one action. The confirmation displays the proposed input, while in-memory step history omits typed content, URLs and folder paths. The system-wide Escape monitor depends on macOS allowing keyboard event access; the Stop button is another cancellation path.
 
-The validation script now covers the goal loop with a mock model and desktop, including dry run, cancellation, step limits and invalid actions. Model-driven execution remains under development.
+The validation script covers the goal loop, end-to-end model request and decision handling with a mock HTTP transport and desktop executor, dry run, cancellation, step limits and invalid actions. Live model and macOS permission-dependent workflows require interactive verification.

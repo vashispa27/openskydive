@@ -27,14 +27,14 @@ enum VisionDecision: Equatable, Sendable {
 
 private struct DecisionPayload: Decodable {
     enum Kind: String, Decodable {
-        case click, typeText, scroll, drag, pressKey, openApp, openURL, finished, blocked
+        case click, typeText, scroll, drag, pressKey, openApp, openFolder, openURL, finished, blocked
     }
 
     let decision: VisionDecision
 
     private enum CodingKeys: String, CodingKey {
         case type, reason, requiresConfirmation, point, button, count, text, direction, lines
-        case from, to, key, modifiers, name, url, message
+        case from, to, key, modifiers, name, path, url, message
     }
 
     init(from decoder: Decoder) throws {
@@ -69,6 +69,8 @@ private struct DecisionPayload: Decodable {
                                    modifiers: try container.decode([DesktopModifier].self, forKey: .modifiers))
             case .openApp:
                 action = .openApp(try container.decode(String.self, forKey: .name))
+            case .openFolder:
+                action = .openFolder(try container.decode(String.self, forKey: .path))
             case .openURL:
                 action = .openURL(try container.decode(String.self, forKey: .url))
             case .finished, .blocked:

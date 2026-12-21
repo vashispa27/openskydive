@@ -101,6 +101,7 @@ enum DesktopAction: Equatable, Sendable {
     case drag(from: ScreenPoint, to: ScreenPoint)
     case pressKey(DesktopKey, modifiers: [DesktopModifier])
     case openApp(String)
+    case openFolder(String)
     case openURL(String)
 }
 
@@ -112,6 +113,7 @@ enum PreparedDesktopAction: Equatable {
     case drag(CGPoint, CGPoint)
     case pressKey(DesktopKey, [DesktopModifier])
     case openApp(String)
+    case openFolder(URL)
     case openURL(URL)
 }
 
@@ -120,6 +122,7 @@ enum DesktopActionError: LocalizedError {
     case invalidClickCount
     case invalidScrollLines
     case invalidText
+    case invalidFolder
     case invalidAppName
     case invalidURL
     case permissionRequired
@@ -133,6 +136,7 @@ enum DesktopActionError: LocalizedError {
         case .invalidClickCount: "A click must be single or double."
         case .invalidScrollLines: "A scroll must contain 1–100 lines."
         case .invalidText: "Text must contain 1–10,000 characters."
+        case .invalidFolder: "Provide an absolute folder path or a path beginning with ~/."
         case .invalidAppName: "Provide an application name or bundle identifier."
         case .invalidURL: "Provide an absolute HTTP or HTTPS URL."
         case .permissionRequired: "Allow Accessibility access before controlling the desktop."
@@ -172,6 +176,12 @@ enum DesktopActionValidator {
                 throw DesktopActionError.invalidAppName
             }
             return .openApp(trimmed)
+        case .openFolder(let path):
+            guard !path.contains("\0"), path.hasPrefix("/") || path.hasPrefix("~/") else {
+                throw DesktopActionError.invalidFolder
+            }
+            let expanded = (path as NSString).expandingTildeInPath
+            return .openFolder(URL(fileURLWithPath: expanded, isDirectory: true).standardizedFileURL)
         case .openURL(let address):
             guard let url = URL(string: address),
                   ["http", "https"].contains(url.scheme?.lowercased() ?? ""),

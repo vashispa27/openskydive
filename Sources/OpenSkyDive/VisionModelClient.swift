@@ -147,11 +147,12 @@ struct VisionModelClient: VisionModel {
     {"type":"drag","from":{"x":100,"y":100},"to":{"x":200,"y":200},"reason":"Move item","requiresConfirmation":true}
     {"type":"pressKey","key":"enter","modifiers":[],"reason":"Confirm selection","requiresConfirmation":true}
     {"type":"openApp","name":"Calculator","reason":"Open Calculator","requiresConfirmation":false}
+    {"type":"openFolder","path":"~/Documents","reason":"Open requested folder","requiresConfirmation":true}
     {"type":"openURL","url":"https://example.com","reason":"Open requested website","requiresConfirmation":false}
     {"type":"finished","message":"Goal completed"}
     {"type":"blocked","message":"Explain what information is needed"}
 
-    Click button is left or right and count is 1 or 2. Scroll direction is up, down, left or right; lines is 1–100. Keys are lowercase a–z, zero through nine spelled out, escape, enter, tab, space, backspace, delete, home, end, pageUp, pageDown, up, down, left, right. Modifiers are command, option, shift, control. URLs must use HTTP or HTTPS.
+    Click button is left or right and count is 1 or 2. Scroll direction is up, down, left or right; lines is 1–100. Keys are lowercase a–z, zero through nine spelled out, escape, enter, tab, space, backspace, delete, home, end, pageUp, pageDown, up, down, left, right. Modifiers are command, option, shift, control. Folder paths must be absolute or begin with ~/. URLs must use HTTP or HTTPS.
     """
 }
 
