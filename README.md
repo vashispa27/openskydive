@@ -29,7 +29,7 @@ Choose **Capture screen** to preview the main display. ScreenCaptureKit excludes
 
 `DesktopAction` describes a click, text entry, scroll, drag, keyboard shortcut, application launch or web navigation. `DesktopActionValidator` checks image coordinates and action parameters before translating them to desktop coordinates. `DesktopController` uses CoreGraphics events for mouse and keyboard input and AppKit for navigation. Dragging and text entry support task cancellation.
 
-The app displays Accessibility permission status. Choose **Allow accessibility** to grant access in System Settings → Privacy & Security → Accessibility. The upcoming goal execution loop will connect the action primitives to model decisions.
+The app displays Accessibility permission status. Choose **Allow accessibility** to grant access in System Settings → Privacy & Security → Accessibility. The goal execution loop connects the action primitives to model decisions.
 
 Run the pure validation checks with `./scripts/test.sh`. These checks use a synthetic screen image and do not send desktop input. The script also works with the Swift command-line tools without XCTest or Swift Testing macros.
 
@@ -48,4 +48,12 @@ A full `/chat/completions` endpoint works as well. The client accepts an optiona
 
 The validation script also tests model requests and response decoding with a synthetic image and mock HTTP transport. No live API key or connection is needed.
 
-The desktop assistant is under development. Goal entry, screen observation, the desktop action layer and the vision model client are available. The goal loop and model settings interface are next.
+## Running a goal
+
+Enter your goal, configure the model connection and grant screen capture permission. Dry run is enabled by default: it captures the desktop, asks the model for one action, validates it, and displays the proposed action without executing it. To execute a goal, grant Accessibility permission and turn off dry run.
+
+`GoalRunner` coordinates capture, decision, validation and execution for up to 20 steps. It stops when the model reports completion or a blocker, when confirmation is declined, on cancellation, or when it reaches the step limit. OpenSkyDive hides its window during live execution so actions target the observed desktop. Use Escape or return to OpenSkyDive and press Stop to cancel. The app pauses while the pointer is moving and observes again when the pointer or foreground app has changed since capture.
+
+Every click, drag, keyboard action, text entry and website navigation requires explicit confirmation, even when the model marks it as harmless. Other model-flagged actions also require confirmation. Approval applies to one action. The confirmation displays the proposed input, while in-memory step history omits typed content and URLs. The system-wide Escape monitor depends on macOS allowing keyboard event access; the Stop button is another cancellation path.
+
+The validation script now covers the goal loop with a mock model and desktop, including dry run, cancellation, step limits and invalid actions. Model-driven execution remains under development.
