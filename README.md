@@ -44,9 +44,15 @@ Example API configurations:
 | Ollama | `http://localhost:11434/v1` | `qwen3-vl:4b` |
 | OpenAI-compatible server | `https://api.example.com/v1` | A vision-capable model available on the server |
 
-A full `/chat/completions` endpoint works as well. The client accepts an optional API key in memory, uses HTTPS for remote servers, and rejects redirects. Remote requests transmit the goal, screenshot and recent step descriptions to the chosen provider. The client never prints response bodies or credentials. A local Ollama connection can keep that data on your Mac.
+A full `/chat/completions` endpoint works as well. The client accepts an optional API key, uses HTTPS for remote servers, and rejects redirects. Remote requests transmit the goal, screenshot and recent step descriptions to the chosen provider. The client never prints response bodies or credentials. A local Ollama connection can keep that data on your Mac.
 
 The validation script also tests model requests and response decoding with a synthetic image and mock HTTP transport. No live API key or connection is needed.
+
+## Voice and saved settings
+
+Select **Dictate goal** in the packaged app. The app requests speech recognition and microphone access only when you press the button. It uses macOS on-device speech recognition when supported and reports an error when the language or hardware is unavailable. Press Stop dictation, review the transcription, and then start your goal.
+
+Use **Save model settings** to persist the endpoint and model name. API keys are stored in macOS Keychain, scoped to the normalized endpoint. Changing the endpoint clears the in-memory key. Use **Load saved key** to retrieve a previously saved credential for the new endpoint, or enter a new one. Saving with an empty key removes its stored credential.
 
 ## Running a goal
 

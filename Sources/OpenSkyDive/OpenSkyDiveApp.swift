@@ -16,9 +16,12 @@ struct OpenSkyDiveApp: App {
 @MainActor
 final class GoalDraft: ObservableObject {
     @Published var text = ""
-    @Published var endpoint = "http://localhost:11434/v1"
-    @Published var modelName = "qwen3-vl:4b"
+    @Published var endpoint = ModelSettings.defaultEndpoint {
+        didSet { if endpoint != oldValue { apiKey = "" } }
+    }
+    @Published var modelName = ModelSettings.defaultModel
     @Published var apiKey = ""
+    @Published private(set) var settingsStatus = ""
     @Published var dryRun = true
     @Published private(set) var isRunning = false
     @Published private(set) var runStatus = "Ready"
@@ -32,6 +35,32 @@ final class GoalDraft: ObservableObject {
     @Published private(set) var isCapturing = false
     private let observer = ScreenObserver()
     private let desktop = DesktopController()
+
+    init() {
+        let settings = ModelSettings.load()
+        endpoint = settings.endpoint
+        modelName = settings.model
+        do { apiKey = try settings.readKey() }
+        catch { settingsStatus = error.localizedDescription }
+    }
+
+    func loadSavedKey() {
+        do {
+            apiKey = try ModelSettings(endpoint: endpoint, model: modelName).readKey()
+            settingsStatus = apiKey.isEmpty ? "No saved key for this endpoint." : "Saved key loaded."
+        } catch { settingsStatus = error.localizedDescription }
+    }
+
+    func saveSettings() {
+        do {
+            let settings = ModelSettings(endpoint: endpoint, model: modelName)
+            let configuration = try VisionModelConfiguration(baseURL: endpoint, model: modelName)
+            _ = try VisionModelClient(configuration: configuration, apiKey: apiKey)
+            try settings.saveKey(apiKey)
+            try settings.save()
+            settingsStatus = "Model settings saved."
+        } catch { settingsStatus = error.localizedDescription }
+    }
 
     func refreshPermission() {
         screenAuthorized = observer.isAuthorized
@@ -194,6 +223,7 @@ final class GoalDraft: ObservableObject {
 
 struct GoalView: View {
     @StateObject private var draft = GoalDraft()
+    @StateObject private var voice = VoiceDictation()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -207,7 +237,17 @@ struct GoalView: View {
                     .padding(8)
                     .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
                     .accessibilityLabel("Desktop task")
-                    .disabled(draft.isRunning)
+                    .disabled(draft.isRunning || voice.isRecording)
+                HStack {
+                    Button(voice.isRecording ? "Stop dictation" : "Dictate goal") {
+                        if voice.isRecording { voice.stop() }
+                        else {
+                            Task { await voice.start { transcript in draft.text = transcript } }
+                        }
+                    }
+                    .disabled(draft.isRunning || voice.isStarting)
+                    if !voice.status.isEmpty { Text(voice.status).font(.caption).foregroundStyle(.secondary) }
+                }
                 goalSection
                 Divider()
                 screenSection
@@ -216,7 +256,8 @@ struct GoalView: View {
             }
             .padding(24)
         }
-        .onExitCommand { draft.stopGoal() }
+        .onExitCommand { voice.stop(); draft.stopGoal() }
+        .onDisappear { voice.stop() }
         .onAppear { draft.refreshPermission() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { draft.refreshPermission() }
@@ -230,6 +271,12 @@ struct GoalView: View {
                 TextField("API endpoint", text: $draft.endpoint)
                 TextField("Model name", text: $draft.modelName)
                 SecureField("API key (optional)", text: $draft.apiKey)
+                HStack {
+                    Button("Save model settings") { draft.saveSettings() }
+                    Button("Load saved key") { draft.loadSavedKey() }
+                }
+                Text("Saving an empty key removes the saved key for this endpoint.").font(.caption).foregroundStyle(.secondary)
+                if !draft.settingsStatus.isEmpty { Text(draft.settingsStatus).font(.caption) }
                 Toggle("Dry run — preview next action", isOn: $draft.dryRun)
             }
             .disabled(draft.isRunning)
@@ -238,7 +285,7 @@ struct GoalView: View {
             HStack {
                 Button("Start goal") { draft.startGoal() }
                     .buttonStyle(.borderedProminent)
-                    .disabled(draft.isRunning || draft.isCapturing || !draft.screenAuthorized || (!draft.dryRun && !draft.accessibilityAuthorized) || draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(draft.isRunning || draft.isCapturing || voice.isRecording || voice.isStarting || !draft.screenAuthorized || (!draft.dryRun && !draft.accessibilityAuthorized) || draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 Button("Stop") { draft.stopGoal() }.disabled(!draft.isRunning)
                 if draft.isRunning { ProgressView().controlSize(.small) }
             }
