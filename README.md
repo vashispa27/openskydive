@@ -4,12 +4,16 @@ A macOS-native desktop assistant and learning project built with Swift and Swift
 
 ## Build
 
-Requires macOS 14 or later and Swift 6.
+Requires macOS 14 or later and Swift 6. Build a native application bundle and open it:
 
 ```sh
-swift build
-swift run OpenSkyDive
+./scripts/package.sh
+open .build/OpenSkyDive.app
 ```
+
+The script builds for the current Mac architecture, validates the bundle metadata and applies an ad-hoc signature for local use. The resulting `OpenSkyDive.app` can be moved to Applications. Grant permissions to the bundle you intend to use. Rebuilding or moving the app can require granting permissions again. The app is packaged for local development and is not notarized.
+
+For development without voice dictation, `swift build` and `swift run OpenSkyDive` also work.
 
 ## Three-day learning plan
 
@@ -19,7 +23,7 @@ swift run OpenSkyDive
 
 ## Screen observation
 
-Run the app and choose **Allow screen recording**. macOS manages this permission in System Settings → Privacy & Security → Screen & System Audio Recording. Return to the app and refresh the permission, or relaunch if macOS asks you to.
+Run the app and choose **Allow screen recording**. macOS manages this permission in System Settings → Privacy & Security → Screen & System Audio Recording. Use **Open Settings** next to the permission to go directly to its privacy pane. Return to the app and refresh the permission, or relaunch if macOS asks you to.
 
 Choose **Capture screen** to preview the main display. ScreenCaptureKit excludes OpenSkyDive's own windows, and the image is resized to at most 1600 pixels on its longest side. The preview stays in memory and can be cleared at any time.
 
@@ -58,7 +62,7 @@ Use **Save model settings** to persist the endpoint and model name. API keys are
 
 Enter your goal, configure the model connection and grant screen capture permission. Dry run is enabled by default: it captures the desktop, asks the model for one action, validates it, and displays the proposed action without executing it. To execute a goal, grant Accessibility permission and turn off dry run.
 
-`GoalRunner` coordinates capture, decision, validation and execution for up to 20 steps. It stops when the model reports completion or a blocker, when confirmation is declined, on cancellation, or when it reaches the step limit. OpenSkyDive hides its window during live execution so actions target the observed desktop. Use Escape or return to OpenSkyDive and press Stop to cancel. The app pauses while the pointer is moving and observes again when the pointer or foreground app has changed since capture.
+`GoalRunner` coordinates capture, decision, validation and execution for up to 20 steps. It stops when the model reports completion or a blocker, when confirmation is declined, on cancellation, or when it reaches the step limit. OpenSkyDive hides its window during live execution so actions target the observed desktop. Use Escape, the OpenSkyDive menu bar icon → Stop goal, or Command-Shift-Period when the app is active to cancel. Choose Open OpenSkyDive from the menu bar to return to the goal window. The app pauses while the pointer is moving and observes again when the pointer or foreground app has changed since capture.
 
 Every click, drag, keyboard action, text entry and website navigation requires explicit confirmation, even when the model marks it as harmless. Other model-flagged actions also require confirmation. Approval applies to one action. The confirmation displays the proposed input, while in-memory step history omits typed content and URLs. The system-wide Escape monitor depends on macOS allowing keyboard event access; the Stop button is another cancellation path.
 

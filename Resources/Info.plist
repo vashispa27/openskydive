@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>NSHighResolutionCapable</key><true/>
     <key>CFBundleIdentifier</key><string>com.vashispa27.openskydive</string>
     <key>CFBundleName</key><string>OpenSkyDive</string>
     <key>CFBundleExecutable</key><string>OpenSkyDive</string>

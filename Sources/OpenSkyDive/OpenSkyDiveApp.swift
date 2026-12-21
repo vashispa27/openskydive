@@ -5,10 +5,43 @@ import CoreGraphics
 
 @main
 struct OpenSkyDiveApp: App {
+    @StateObject private var draft = GoalDraft()
+
     var body: some Scene {
-        WindowGroup("OpenSkyDive") {
-            GoalView()
+        Window("OpenSkyDive", id: "goal") {
+            GoalView(draft: draft)
                 .frame(minWidth: 480, minHeight: 440)
+        }
+        .commands {
+            CommandMenu("Goal") {
+                Button("Stop goal") { draft.stopGoal() }
+                    .keyboardShortcut(".", modifiers: [.command, .shift])
+                    .disabled(!draft.isRunning)
+            }
+        }
+        MenuBarExtra("OpenSkyDive", systemImage: "cursorarrow.rays") {
+            GoalMenu(draft: draft)
+        }
+    }
+}
+
+private struct GoalMenu: View {
+    @ObservedObject var draft: GoalDraft
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Open OpenSkyDive") {
+            draft.stopGoal()
+            NSApp.unhide(nil)
+            NSApp.activate()
+            openWindow(id: "goal")
+        }
+        Button("Stop goal") { draft.stopGoal() }
+            .disabled(!draft.isRunning)
+        Divider()
+        Button("Quit OpenSkyDive") {
+            draft.stopGoal()
+            NSApp.terminate(nil)
         }
     }
 }
@@ -66,6 +99,12 @@ final class GoalDraft: ObservableObject {
         screenAuthorized = observer.isAuthorized
         accessibilityAuthorized = desktop.isAuthorized
         if !screenAuthorized { snapshot = nil }
+    }
+
+    func openPermissionSettings(_ pane: String) {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?" + pane) {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     func requestPermission() {
@@ -222,7 +261,7 @@ final class GoalDraft: ObservableObject {
 }
 
 struct GoalView: View {
-    @StateObject private var draft = GoalDraft()
+    @ObservedObject var draft: GoalDraft
     @StateObject private var voice = VoiceDictation()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -308,8 +347,11 @@ struct GoalView: View {
             if !draft.accessibilityAuthorized {
                 HStack {
                     Button("Allow accessibility") { draft.requestAccessibilityPermission() }
+                    Button("Open Settings") { draft.openPermissionSettings("Privacy_Accessibility") }
                     Button("Refresh permission") { draft.refreshPermission() }
                 }
+                Text("Enable OpenSkyDive in Privacy & Security → Accessibility to control the desktop.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
     }
@@ -330,6 +372,7 @@ struct GoalView: View {
                     .disabled(draft.isCapturing || draft.isRunning)
                 } else {
                     Button("Allow screen recording") { draft.requestPermission() }
+                    Button("Open Settings") { draft.openPermissionSettings("Privacy_ScreenCapture") }
                     Button("Refresh permission") { draft.refreshPermission() }
                 }
                 if draft.isCapturing {
@@ -339,6 +382,10 @@ struct GoalView: View {
                 if draft.snapshot != nil {
                     Button("Clear preview") { draft.clearPreview() }
                 }
+            }
+            if !draft.screenAuthorized {
+                Text("Enable OpenSkyDive in Privacy & Security → Screen & System Audio Recording. Reopen the app if macOS asks you to.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             if let error = draft.captureError {
                 Text(error).foregroundStyle(.red).font(.callout)
